@@ -1,6 +1,6 @@
 # git-suggest-version
 
-A lightweight, zero-dependency Git subcommand that analyzes commit logs since your last Semantic Version (SemVer) tag and recommends the next logical version bump based on [Conventional Commits](https://www.conventionalcommits.org/).
+A lightweight Git subcommand with no additional package dependencies (requires Git, Bash and standard Unix utilities) that analyzes commit logs since your last Semantic Version (SemVer) tag and recommends the next logical version bump based on [Conventional Commits](https://www.conventionalcommits.org/).
 
 ---
 
@@ -96,9 +96,12 @@ Successfully created tag v1.3.0.
 
 ### 3. Pipeline Automation (`--tag-only`)
 ```bash
-# Tag the repository and push to remote in a single command
-git tag $(git suggest-version --tag-only) && git push origin --tags
+# Read the recommendation without creating or pushing any tag.
+TAG=$(git suggest-version --tag-only)
+printf '%s\n' "$TAG"
 ```
+
+For automated local tag creation, use `git suggest-version --yes`. It creates an annotated tag only when a bump is recommended. Push an explicitly reviewed tag separately.
 
 ### 4. Structured Output (`--json`)
 ```bash
@@ -121,7 +124,7 @@ git suggest-version --yes
 git push origin vX.Y.Z
 ```
 
-Download the executable and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
+Download the executable, release-notes.md and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
 
 ---
 
