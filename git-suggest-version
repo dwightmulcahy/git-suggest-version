@@ -8,6 +8,7 @@ set -euo pipefail
 FORMAT="text" # Options: text, tag-only, json
 CREATE_TAG=false
 ASSUME_YES=false
+NO_COLOR_FLAG=false
 
 for arg in "$@"; do
   case "$arg" in
@@ -24,6 +25,9 @@ for arg in "$@"; do
       CREATE_TAG=true
       ASSUME_YES=true
       ;;
+    --no-color)
+      NO_COLOR_FLAG=true
+      ;;
     -h|--help)
       echo "Usage: git suggest-version [OPTIONS]"
       echo ""
@@ -32,6 +36,7 @@ for arg in "$@"; do
       echo "  --json        Output result as a JSON object"
       echo "  -c, --create  Prompt to create the Git tag locally if an upgrade is recommended"
       echo "  -y, --yes     Create the annotated local tag without prompting"
+      echo "  --no-color    Disable terminal colors"
       echo "  -h, --help    Show this help message"
       exit 0
       ;;
@@ -41,6 +46,21 @@ for arg in "$@"; do
       ;;
   esac
 done
+
+BOLD=""
+RESET=""
+GREEN=""
+YELLOW=""
+RED=""
+CYAN=""
+if [[ "$FORMAT" == "text" && "$NO_COLOR_FLAG" == false && -z "${NO_COLOR:-}" && "${TERM:-dumb}" != "dumb" && -t 1 ]]; then
+  BOLD=$'\033[1m'
+  RESET=$'\033[0m'
+  GREEN=$'\033[32m'
+  YELLOW=$'\033[33m'
+  RED=$'\033[31m'
+  CYAN=$'\033[36m'
+fi
 
 # ------------------------------------------------------------------------------
 # 1. Check if HEAD is ALREADY tagged
@@ -52,7 +72,7 @@ if [[ -n "$EXACT_TAG" ]]; then
   elif [[ "$FORMAT" == "json" ]]; then
     printf '{"status":"already_tagged","current":"%s","suggested":"%s","bump":"none","reason":"HEAD is already tagged"}\n' "$EXACT_TAG" "$EXACT_TAG"
   else
-    echo "Current commit is already tagged as '$EXACT_TAG'. No upgrade recommended."
+    printf "%sCurrent commit is already tagged as '%s'. No upgrade recommended.%s\n" "$YELLOW" "$EXACT_TAG" "$RESET"
   fi
   exit 0
 fi
@@ -97,7 +117,7 @@ if [[ -z "$COMMIT_LOGS" ]]; then
   elif [[ "$FORMAT" == "json" ]]; then
     printf '{"status":"no_commits","current":"%s","suggested":"%s","bump":"none","reason":"No new commits found"}\n' "$LATEST_TAG" "$LATEST_TAG"
   else
-    echo "No new commits found since tag '$LATEST_TAG'."
+    printf "%sNo new commits found since tag '%s'.%s\n" "$YELLOW" "$LATEST_TAG" "$RESET"
   fi
   exit 0
 fi
@@ -189,9 +209,14 @@ case "$FORMAT" in
       "$LATEST_TAG" "$NEXT_TAG" "$BUMP" "$SAFE_REASON"
     ;;
   text)
-    echo "Current tag:  $LATEST_TAG"
-    echo "Suggested:    $NEXT_TAG ($BUMP bump)"
-    echo "Reason:       $REASON"
+    BUMP_COLOR="$GREEN"
+    case "$BUMP" in
+      major) BUMP_COLOR="$RED" ;;
+      minor) BUMP_COLOR="$YELLOW" ;;
+    esac
+    printf '%sCurrent tag:%s  %s%s%s\n' "$BOLD" "$RESET" "$CYAN" "$LATEST_TAG" "$RESET"
+    printf '%sSuggested:%s    %s%s%s (%s%s bump%s)\n' "$BOLD" "$RESET" "$GREEN" "$NEXT_TAG" "$RESET" "$BUMP_COLOR" "$BUMP" "$RESET"
+    printf '%sReason:%s       %s\n' "$BOLD" "$RESET" "$REASON"
     ;;
 esac
 
@@ -201,17 +226,17 @@ esac
 if [[ "$CREATE_TAG" == true ]]; then
   if [[ "$ASSUME_YES" == true ]]; then
     git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG ($REASON)"
-    echo "Successfully created tag $NEXT_TAG." >&2
+    printf "%sSuccessfully created tag %s.%s\n" "$GREEN" "$NEXT_TAG" "$RESET" >&2
   elif [[ "$FORMAT" == "text" ]]; then
     echo ""
     REPLY=""
     if read -p "Create annotated tag $NEXT_TAG locally? [y/N] " -n 1 -r && [[ $REPLY =~ ^[Yy]$ ]]; then
       echo ""
       git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG ($REASON)"
-      echo "Successfully created tag $NEXT_TAG."
+      printf "%sSuccessfully created tag %s.%s\n" "$GREEN" "$NEXT_TAG" "$RESET"
     else
       echo ""
-      echo "Skipped tag creation."
+      printf "%sSkipped tag creation.%s\n" "$YELLOW" "$RESET"
     fi
   fi
 fi
