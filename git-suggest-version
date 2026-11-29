@@ -55,9 +55,7 @@ fi
 # 2. Locate the Latest Semver Tag
 # ------------------------------------------------------------------------------
 # Tries git describe first, then falls back to sorting tags matching 'v*' or numbers
-LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || \
-             git tag -l "v*" "0*" "1*" "2*" "3*" "4*" "5*" "6*" "7*" "8*" "9*" --sort=-v:refname 2>/dev/null | head -n 1 || \
-             echo "v0.0.0")
+LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null ||  git tag -l "v*" "0*" "1*" "2*" "3*" "4*" "5*" "6*" "7*" "8*" "9*" --sort=-v:refname 2>/dev/null | head -n 1 ||  echo "v0.0.0")
 
 if [[ -z "$LATEST_TAG" ]]; then
   LATEST_TAG="v0.0.0"
@@ -149,44 +147,6 @@ NEW_MAJOR="$MAJOR"
 NEW_MINOR="$MINOR"
 NEW_PATCH="$PATCH"
 
-case "$BUMP" in
-  major)
-    NEW_MAJOR=$((MAJOR + 1))
-    NEW_MINOR=0
-    NEW_PATCH=0
-    ;;
-  minor)
-    NEW_MINOR=$((MINOR + 1))
-    NEW_PATCH=0
-    ;;
-  patch)
-    NEW_PATCH=$((PATCH + 1))
-    ;;
-esac
-
-PREFIX=""
-if [[ "$LATEST_TAG" =~ ^v ]]; then
-  PREFIX="v"
-fi
-
-NEXT_TAG="${PREFIX}${NEW_MAJOR}.${NEW_MINOR}.${NEW_PATCH}"
-
-# ------------------------------------------------------------------------------
-# 5. Calculate Next Version Tag
-# ------------------------------------------------------------------------------
-
-# First, override BUMP if baseline is 0.0.0
-if [[ ("$MAJOR" -eq 0 && "$MINOR" -eq 0 && "$PATCH" -eq 0) && "$BUMP" == "patch" ]]; then
-  BUMP="minor"
-  REASON="Initial release baseline (no previous tags found)."
-fi
-
-# Initialize variables
-NEW_MAJOR="$MAJOR"
-NEW_MINOR="$MINOR"
-NEW_PATCH="$PATCH"
-
-# Calculate based on the updated BUMP
 case "$BUMP" in
   major)
     NEW_MAJOR=$((MAJOR + 1))

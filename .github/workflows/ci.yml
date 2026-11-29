@@ -16,3 +16,16 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
       - run: make test
+  coverage:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+      - name: Install Bash coverage tooling
+        run: sudo apt-get update && sudo apt-get install -y kcov
+      - name: Measure CLI coverage
+        run: |
+          chmod +x git-suggest-version
+          mkdir -p build/kcov
+          CLI_KCOV_DIR="$PWD/build/kcov" python3 -m unittest discover -s tests -v
+          kcov --merge build/coverage build/kcov/*
+          python3 scripts/check_coverage.py build/coverage
