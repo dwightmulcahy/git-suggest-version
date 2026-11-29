@@ -55,9 +55,7 @@ fi
 # 2. Locate the Latest Semver Tag
 # ------------------------------------------------------------------------------
 # Tries git describe first, then falls back to sorting tags matching 'v*' or numbers
-LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || \
-             git tag -l "v*" "0*" "1*" "2*" "3*" "4*" "5*" "6*" "7*" "8*" "9*" --sort=-v:refname 2>/dev/null | head -n 1 || \
-             echo "v0.0.0")
+LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null ||  git tag -l "v*" "0*" "1*" "2*" "3*" "4*" "5*" "6*" "7*" "8*" "9*" --sort=-v:refname 2>/dev/null | head -n 1 ||  echo "v0.0.0")
 
 if [[ -z "$LATEST_TAG" ]]; then
   LATEST_TAG="v0.0.0"
