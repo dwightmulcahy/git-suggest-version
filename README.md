@@ -42,7 +42,7 @@ A lightweight, zero-dependency Git subcommand that analyzes commit logs since yo
 
 ## How It Works
 
-`git-suggest-version` inspects the commit messages between your last SemVer tag (`vX.Y.Z` or `X.Y.Z`) and `HEAD`.
+`git-suggest-version` inspects the commit messages between the highest stable SemVer tag reachable from `HEAD` (`vX.Y.Z` or `X.Y.Z`) and `HEAD`. Nonversion tags, prereleases, build metadata, leading-zero components and tags on unrelated branches are ignored. When equal versions exist, the `v`-prefixed tag wins. If HEAD has a valid stable tag, no upgrade is recommended. With no reachable stable tag, the baseline is `v0.0.0`.
 
 | Bump Level | Conventional Commit Pattern | Example |
 | :--- | :--- | :--- |
