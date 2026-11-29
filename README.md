@@ -67,6 +67,7 @@ git suggest-version [OPTIONS]
 | `-c`, `--create` | Prompts to create an annotated local Git tag if a version bump is recommended. |
 | `-y`, `--yes` | Create an annotated local tag without prompting (also works with JSON and tag-only output). |
 | `--tag-only` | Outputs **only** the target tag string (`v1.3.0`). Useful for script piping. |
+| `--no-color` | Disable ANSI colors in terminal output. |
 | `--json` | Outputs execution result as structured JSON. |
 | `-h`, `--help` | Displays help information. |
 
@@ -152,3 +153,7 @@ MIT License. Free to use, modify, and distribute across all your projects.
 ### Noninteractive tagging
 
 Run `git suggest-version --yes` (or `-y`) to create the suggested annotated tag locally without a confirmation prompt. No tag is pushed automatically. With `--json` or `--tag-only`, confirmation goes to stderr, leaving stdout machine-readable.
+
+### Terminal colors
+
+Human-readable output uses ANSI colors only when stdout is a terminal and TERM is not dumb. Set NO_COLOR to a nonempty value or pass --no-color to disable. Redirected output, JSON and tag-only output remain plain text.
