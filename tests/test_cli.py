@@ -104,13 +104,11 @@ class CLI(unittest.TestCase):
         self.git("tag", "-d", "v1.2.3")
         self.git("tag", "invalid")
         self.commit("fix: bug")
-        result = self.run_cli()
-        self.assertNotEqual(result.returncode, 0)
-        self.assertIn("not a valid semver", result.stderr)
+        self.assertEqual(self.cli("--tag-only"), "v0.1.0")
 
     def test_empty_repository(self):
         self.git("checkout", "--orphan", "empty")
-        self.assertEqual(self.cli("--tag-only"), "v1.2.3")
+        self.assertEqual(self.cli("--tag-only"), "v0.0.0")
         self.assertEqual(json.loads(self.cli("--json"))["status"], "no_commits")
         self.assertIn("No new commits", self.cli())
 
@@ -246,7 +244,35 @@ class CLI(unittest.TestCase):
         self.git("tag", "-d", "v1.2.3")
         self.git("tag", 'release"quoted')
         data = json.loads(self.cli("--json"))
-        self.assertEqual(data["current"], 'release"quoted')
+        self.assertEqual(data["current"], "v0.0.0")
+        self.assertEqual(data["suggested"], "v0.1.0")
+
+
+    def test_unreachable_tag(self):
+        original = self.git("rev-parse", "HEAD")
+        self.git("checkout", "-b", "other")
+        self.commit("feat: unrelated")
+        self.git("tag", "v99.0.0")
+        self.git("checkout", "--detach", original)
+        self.commit("fix: local")
+        self.assertEqual(self.cli("--tag-only"), "v1.2.4")
+
+    def test_multiple_tags(self):
+        for tag in ("v1.9.0", "2.0.0", "v2.0.0", "v01.9.0", "v99.0.0-rc.1", "zzz"):
+            self.git("tag", tag)
+        self.assertEqual(self.cli("--tag-only"), "v2.0.0")
+        self.commit("fix: local")
+        self.assertEqual(self.cli("--tag-only"), "v2.0.1")
+
+    def test_mixed_prefix_versions(self):
+        self.git("tag", "10.0.0")
+        self.commit("fix: local")
+        self.assertEqual(self.cli("--tag-only"), "10.0.1")
+
+    def test_nonversion_head(self):
+        self.commit("fix: local")
+        self.git("tag", "snapshot")
+        self.assertEqual(self.cli("--tag-only"), "v1.2.4")
 
 
 if __name__ == "__main__":
