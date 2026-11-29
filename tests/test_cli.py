@@ -174,8 +174,23 @@ class CLI(unittest.TestCase):
             env["NO_COLOR"] = no_color
         master, slave = pty.openpty()
         try:
+            command = self.command(*args)
+            if os.environ.get("CLI_KCOV_DIR"):
+                # kcov captures stdout internally. Reattach the traced shell
+                # to the real terminal from inside the instrumentation.
+                wrapper = Path(self.tmp.name) / "tty-wrapper"
+                wrapper.write_text(
+                    '#!/usr/bin/env bash\n'
+                    'terminal=$1; target=$2; shift 2\n'
+                    'exec >"$terminal" 2>"$terminal"\n'
+                    'source "$target" "$@"\n'
+                )
+                wrapper.chmod(0o755)
+                command = command[:3] + [
+                    str(wrapper), os.ttyname(slave), str(SCRIPT), *args
+                ]
             with subprocess.Popen(
-                self.command(*args), cwd=self.tmp.name, env=env,
+                command, cwd=self.tmp.name, env=env,
                 stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
             ) as proc:
                 os.close(slave)
@@ -204,6 +219,10 @@ class CLI(unittest.TestCase):
         self.assertIn("\x1b[32m", result)
         self.assertIn("\x1b[33m", result)
         self.assertIn("v1.3.0", result)
+
+    def test_major_color_tty(self):
+        self.commit("feat!: incompatible")
+        self.assertIn("\x1b[31m", self.tty_cli())
 
     def test_color_disabled(self):
         self.commit("fix: bug")
