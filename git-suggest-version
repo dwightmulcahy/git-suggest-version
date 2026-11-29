@@ -73,8 +73,8 @@ json_string() {
       '\') printf '\\\\' ;;
       *)
         printf -v code '%d' "'$char"
-        if (( code < 32 )); then
-          printf '\\u%04x' "$code"
+        if (( (code & 255) < 32 )); then
+          printf '\\u%04x' "$((code & 255))"
         else
           printf '%s' "$char"
         fi
