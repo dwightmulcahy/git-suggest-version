@@ -85,15 +85,14 @@ json_result() {
 # 1. Check if HEAD is ALREADY tagged
 # ------------------------------------------------------------------------------
 SEMVER='^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
-# Git's version sort puts the highest stable numeric version first.
+# Normalize the optional v prefix before sorting numeric version components.
 stable_tag() {
   local tag
   while IFS= read -r tag; do
     if [[ "$tag" =~ $SEMVER ]]; then
-      printf '%s\n' "$tag"
-      return
+      printf '%s %s\n' "${tag#v}" "$tag"
     fi
-  done
+  done | LC_ALL=C sort -t. -k1,1nr -k2,2nr -k3,3nr -k3,3r | awk 'NR == 1 {print $2}'
 }
 
 EXACT_TAG=$(git tag --sort=-version:refname --points-at HEAD 2>/dev/null | stable_tag || true)
