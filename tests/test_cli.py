@@ -128,5 +128,39 @@ class CLI(unittest.TestCase):
         self.assertEqual(self.git("tag"), "v1.2.3")
 
 
+    def test_yes(self):
+        self.commit("fix: bug")
+        result = self.run_cli("-y")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn("Successfully created", result.stderr)
+        self.assertEqual(self.git("cat-file", "-t", "v1.2.4"), "tag")
+
+    def test_yes_json(self):
+        self.commit("fix: bug")
+        result = self.run_cli("--yes", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["suggested"], "v1.2.4")
+        self.assertEqual(self.git("cat-file", "-t", "v1.2.4"), "tag")
+
+    def test_yes_tag_only(self):
+        self.commit("fix: bug")
+        self.assertEqual(self.cli("--yes", "--tag-only"), "v1.2.4")
+        self.assertEqual(self.git("cat-file", "-t", "v1.2.4"), "tag")
+
+    def test_eof(self):
+        self.commit("fix: bug")
+        self.assertIn("Skipped", self.cli("-c"))
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+    def test_create_machine_output(self):
+        self.commit("fix: bug")
+        self.assertEqual(self.cli("-c", "--tag-only"), "v1.2.4")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+    def test_yes_already_tagged(self):
+        self.cli("--yes")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+
 if __name__ == "__main__":
     unittest.main()

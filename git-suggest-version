@@ -7,6 +7,7 @@ set -euo pipefail
 # ------------------------------------------------------------------------------
 FORMAT="text" # Options: text, tag-only, json
 CREATE_TAG=false
+ASSUME_YES=false
 
 for arg in "$@"; do
   case "$arg" in
@@ -19,6 +20,10 @@ for arg in "$@"; do
     -c|--create)
       CREATE_TAG=true
       ;;
+    -y|--yes)
+      CREATE_TAG=true
+      ASSUME_YES=true
+      ;;
     -h|--help)
       echo "Usage: git suggest-version [OPTIONS]"
       echo ""
@@ -26,6 +31,7 @@ for arg in "$@"; do
       echo "  --tag-only    Output only the suggested tag string"
       echo "  --json        Output result as a JSON object"
       echo "  -c, --create  Prompt to create the Git tag locally if an upgrade is recommended"
+      echo "  -y, --yes     Create the annotated local tag without prompting"
       echo "  -h, --help    Show this help message"
       exit 0
       ;;
@@ -192,14 +198,20 @@ esac
 # ------------------------------------------------------------------------------
 # 7. Interactive Tag Creation (-c / --create)
 # ------------------------------------------------------------------------------
-if [[ "$CREATE_TAG" == true && "$FORMAT" == "text" ]]; then
-  echo ""
-  read -p "Create annotated tag $NEXT_TAG locally? [y/N] " -n 1 -r
-  echo ""
-  if [[ $REPLY =~ ^[Yy]$ ]]; then
+if [[ "$CREATE_TAG" == true ]]; then
+  if [[ "$ASSUME_YES" == true ]]; then
     git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG ($REASON)"
-    echo "Successfully created tag $NEXT_TAG."
-  else
-    echo "Skipped tag creation."
+    echo "Successfully created tag $NEXT_TAG." >&2
+  elif [[ "$FORMAT" == "text" ]]; then
+    echo ""
+    REPLY=""
+    if read -p "Create annotated tag $NEXT_TAG locally? [y/N] " -n 1 -r && [[ $REPLY =~ ^[Yy]$ ]]; then
+      echo ""
+      git tag -a "$NEXT_TAG" -m "Release $NEXT_TAG ($REASON)"
+      echo "Successfully created tag $NEXT_TAG."
+    else
+      echo ""
+      echo "Skipped tag creation."
+    fi
   fi
 fi
