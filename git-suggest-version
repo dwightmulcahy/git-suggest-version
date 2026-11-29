@@ -62,27 +62,19 @@ if [[ "$FORMAT" == "text" && "$NO_COLOR_FLAG" == false && -z "${NO_COLOR:-}" && 
   CYAN=$'\033[36m'
 fi
 
-# Encode JSON strings bytewise to preserve UTF-8 and escape every control byte.
+# Escape JSON syntax first, then replace each non-NUL ASCII control byte.
+# Bash strings cannot contain NUL; UTF-8 bytes are left unchanged.
 json_string() {
-  local LC_ALL=C value="$1" char i code
-  printf '"'
-  for ((i=0; i<${#value}; i++)); do
-    char="${value:i:1}"
-    case "$char" in
-      '"') printf '\\"' ;;
-      '\') printf '\\\\' ;;
-      *)
-        printf -v code '%d' "'$char"
-        if (( (code & 255) < 32 )); then
-          code=$((code & 255))
-          printf '\\u%04x' "$code"
-        else
-          printf '%s' "$char"
-        fi
-        ;;
-    esac
+  local LC_ALL=C value="$1" code octal char escaped
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  for ((code=1; code<32; code++)); do
+    printf -v octal '%03o' "$code"
+    printf -v char '%b' "\\$octal"
+    printf -v escaped '\\u%04x' "$code"
+    value=${value//"$char"/"$escaped"}
   done
-  printf '"'
+  printf '"%s"' "$value"
 }
 
 json_result() {
