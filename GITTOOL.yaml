@@ -1,0 +1,7 @@
+# git-tools manifest: https://github.com/dwightmulcahy/git-tools
+schema: 1
+name: suggest-version
+description: Suggest the next SemVer tag from Conventional Commits
+script: git-suggest-version
+requires: git, bash
+platforms: linux, darwin
