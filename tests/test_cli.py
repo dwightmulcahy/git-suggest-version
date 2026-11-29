@@ -1,5 +1,7 @@
 import json
 import os
+import pty
+import errno
 import subprocess
 import tempfile
 import unittest
@@ -29,7 +31,7 @@ class CLI(unittest.TestCase):
     def commit(self, subject, *body):
         self.git("commit", "--allow-empty", "-qm", subject, *body)
 
-    def run_cli(self, *args, answer="", env=None):
+    def command(self, *args):
         command = ["bash", str(SCRIPT), *args]
         coverage = os.environ.get("CLI_KCOV_DIR")
         if coverage:
@@ -38,8 +40,11 @@ class CLI(unittest.TestCase):
                 str(Path(coverage) / uuid.uuid4().hex),
                 str(SCRIPT), *args,
             ]
+        return command
+
+    def run_cli(self, *args, answer="", env=None):
         return subprocess.run(
-            command, cwd=self.tmp.name, input=answer, text=True,
+            self.command(*args), cwd=self.tmp.name, input=answer, text=True,
             capture_output=True, timeout=60, env=env,
         )
 
@@ -160,6 +165,54 @@ class CLI(unittest.TestCase):
     def test_yes_already_tagged(self):
         self.cli("--yes")
         self.assertEqual(self.git("tag"), "v1.2.3")
+
+
+    def tty_cli(self, *args, no_color=None, term="xterm"):
+        env = dict(os.environ, TERM=term)
+        env.pop("NO_COLOR", None)
+        if no_color is not None:
+            env["NO_COLOR"] = no_color
+        master, slave = pty.openpty()
+        try:
+            with subprocess.Popen(
+                self.command(*args), cwd=self.tmp.name, env=env,
+                stdin=subprocess.DEVNULL, stdout=slave, stderr=slave,
+            ) as proc:
+                os.close(slave)
+                slave = None
+                chunks = []
+                while True:
+                    try:
+                        chunk = os.read(master, 4096)
+                    except OSError as exc:
+                        if exc.errno == errno.EIO:
+                            break
+                        raise
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                self.assertEqual(proc.wait(timeout=60), 0)
+                return b"".join(chunks).decode().replace("\r\n", "\n")
+        finally:
+            os.close(master)
+            if slave is not None:
+                os.close(slave)
+
+    def test_color_tty(self):
+        self.commit("feat: new")
+        result = self.tty_cli()
+        self.assertIn("\x1b[32m", result)
+        self.assertIn("\x1b[33m", result)
+        self.assertIn("v1.3.0", result)
+
+    def test_color_disabled(self):
+        self.commit("fix: bug")
+        self.assertNotIn("\x1b", self.cli())
+        self.assertNotIn("\x1b", self.tty_cli("--no-color"))
+        self.assertNotIn("\x1b", self.tty_cli(no_color="1"))
+        self.assertNotIn("\x1b", self.tty_cli(term="dumb"))
+        self.assertEqual(self.tty_cli("--tag-only").strip(), "v1.2.4")
+        self.assertEqual(json.loads(self.tty_cli("--json"))["suggested"], "v1.2.4")
 
 
 if __name__ == "__main__":
