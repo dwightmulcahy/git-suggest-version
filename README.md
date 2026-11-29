@@ -108,41 +108,20 @@ $ git suggest-version --json
 
 ---
 
-## CI/CD Workflow Example (GitHub Actions)
+## Releases
 
-You can use `git-suggest-version` in GitHub Actions to auto-tag releases on merge to `main`:
+Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux/macOS tests and the 100% Bash line coverage gate, then publishes the executable script, release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
 
-```yaml
-name: Auto Tag Release
+To prepare a release locally:
 
-on:
-  push:
-    branches:
-      - main
-
-jobs:
-  tag:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0 # Full history required to inspect tags and commits
-
-      - name: Calculate Next Version
-        id: semver
-        run: |
-          chmod +x ./scripts/git-suggest-version
-          TAG=$(./scripts/git-suggest-version --tag-only)
-          echo "tag=$TAG" >> $GITHUB_OUTPUT
-
-      - name: Create and Push Tag
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git tag ${{ steps.semver.outputs.tag }}
-          git push origin ${{ steps.semver.outputs.tag }}
+```bash
+git suggest-version
+git suggest-version --yes
+# After reviewing the local tag, explicitly push that tag only:
+git push origin vX.Y.Z
 ```
+
+Download the executable and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
 
 ---
 

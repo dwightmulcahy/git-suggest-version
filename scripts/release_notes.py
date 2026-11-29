@@ -3,19 +3,28 @@ import re
 import subprocess
 import sys
 
+STABLE = re.compile(r"v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)")
+
 
 def git(*args):
-    return subprocess.check_output(['git', *args], text=True).strip()
+    return subprocess.check_output(["git", *args], text=True).strip()
 
 
 def main(tag):
-    tags = git('tag', '--merged', f'{tag}^').splitlines() if git('rev-list', '--count', tag) != '1' else []
-    stable = [t for t in tags if re.fullmatch(r'v\d+\.\d+\.\d+', t)]
-    previous = max(stable, key=lambda t: tuple(map(int, t[1:].split('.'))), default=None)
-    target = f'{previous}..{tag}' if previous else tag
-    print(f'# git-suggest-version {tag}\n\n## Changes\n')
-    print(git('log', '--format=- %s (%h)', target))
+    if not STABLE.fullmatch(tag):
+        raise SystemExit("Expected a stable SemVer tag")
+    ref = f"refs/tags/{tag}"
+    commit = git("rev-parse", "--verify", f"{ref}^{{commit}}")
+    candidates = []
+    for candidate in git("tag", "--merged", commit).splitlines():
+        match = STABLE.fullmatch(candidate)
+        if match and git("rev-parse", f"refs/tags/{candidate}^{{commit}}") != commit:
+            candidates.append((tuple(map(int, match.groups())), candidate.startswith("v"), candidate))
+    previous = max(candidates)[2] if candidates else None
+    target = f"refs/tags/{previous}..{commit}" if previous else commit
+    print(f"# git-suggest-version {tag}\n\n## Changes\n")
+    print(git("log", "--format=- %s (%h)", target))
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main(sys.argv[1])
