@@ -84,7 +84,19 @@ json_result() {
 # ------------------------------------------------------------------------------
 # 1. Check if HEAD is ALREADY tagged
 # ------------------------------------------------------------------------------
-EXACT_TAG=$(git tag --points-at HEAD 2>/dev/null | head -n 1 || true)
+SEMVER='^v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)$'
+# Git's version sort puts the highest stable numeric version first.
+stable_tag() {
+  local tag
+  while IFS= read -r tag; do
+    if [[ "$tag" =~ $SEMVER ]]; then
+      printf '%s\n' "$tag"
+      return
+    fi
+  done
+}
+
+EXACT_TAG=$(git tag --sort=-version:refname --points-at HEAD 2>/dev/null | stable_tag || true)
 if [[ -n "$EXACT_TAG" ]]; then
   if [[ "$FORMAT" == "tag-only" ]]; then
     echo "$EXACT_TAG"
@@ -99,35 +111,21 @@ fi
 # ------------------------------------------------------------------------------
 # 2. Locate the Latest Semver Tag
 # ------------------------------------------------------------------------------
-# Tries git describe first, then falls back to sorting tags matching 'v*' or numbers
-LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null ||  git tag -l "v*" "0*" "1*" "2*" "3*" "4*" "5*" "6*" "7*" "8*" "9*" --sort=-v:refname 2>/dev/null | head -n 1 ||  echo "v0.0.0")
-
-if [[ -z "$LATEST_TAG" ]]; then
+# Only consider stable SemVer tags reachable from HEAD.
+LATEST_TAG=$(git tag --merged HEAD --sort=-version:refname 2>/dev/null | stable_tag || true)
+if [[ -n "$LATEST_TAG" ]]; then
+  RANGE="refs/tags/$LATEST_TAG..HEAD"
+else
   LATEST_TAG="v0.0.0"
+  RANGE="HEAD"
 fi
 
-# Strip leading 'v' for numeric processing
 VERSION="${LATEST_TAG#v}"
-
-# Validate semver format (X.Y.Z)
-if [[ ! "$VERSION" =~ ^([0-9]+)\.([0-9]+)\.([0-9]+)$ ]]; then
-  echo "Error: Tag '$LATEST_TAG' is not a valid semver (e.g., v1.2.3 or 1.2.3)" >&2
-  exit 1
-fi
-
-MAJOR="${BASH_REMATCH[1]}"
-MINOR="${BASH_REMATCH[2]}"
-PATCH="${BASH_REMATCH[3]}"
+IFS=. read -r MAJOR MINOR PATCH <<< "$VERSION"
 
 # ------------------------------------------------------------------------------
 # 3. Retrieve Commits Since Last Tag
 # ------------------------------------------------------------------------------
-if git rev-parse "$LATEST_TAG" >/dev/null 2>&1; then
-  RANGE="${LATEST_TAG}..HEAD"
-else
-  RANGE="HEAD"
-fi
-
 COMMIT_LOGS=$(git log "$RANGE" --oneline 2>/dev/null || true)
 
 if [[ -z "$COMMIT_LOGS" ]]; then
