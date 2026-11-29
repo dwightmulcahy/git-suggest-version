@@ -234,5 +234,20 @@ class CLI(unittest.TestCase):
         self.assertEqual(json.loads(self.tty_cli("--json"))["suggested"], "v1.2.4")
 
 
+    def test_json_special_characters(self):
+        subject = 'fix: "quoted" C:\\temp\\new\t café \x01 \x1b'
+        self.commit(subject)
+        expected = self.git("log", "-1", "--oneline")
+        result = self.run_cli("--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["reason"], "Found fix -> " + expected)
+
+    def test_json_quoted_tag(self):
+        self.git("tag", "-d", "v1.2.3")
+        self.git("tag", 'release"quoted')
+        data = json.loads(self.cli("--json"))
+        self.assertEqual(data["current"], 'release"quoted')
+
+
 if __name__ == "__main__":
     unittest.main()

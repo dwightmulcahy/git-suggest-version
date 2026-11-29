@@ -62,6 +62,25 @@ if [[ "$FORMAT" == "text" && "$NO_COLOR_FLAG" == false && -z "${NO_COLOR:-}" && 
   CYAN=$'\033[36m'
 fi
 
+# Escape JSON syntax first, then replace each non-NUL ASCII control byte.
+# Bash strings cannot contain NUL; UTF-8 bytes are left unchanged.
+json_string() {
+  local LC_ALL=C value="$1" code octal char escaped
+  value=${value//\\/\\\\}
+  value=${value//\"/\\\"}
+  for ((code=1; code<32; code++)); do
+    printf -v octal '%03o' "$code"
+    printf -v char '%b' "\\$octal"
+    printf -v escaped '\\u%04x' "$code"
+    value=${value//"$char"/"$escaped"}
+  done
+  printf '"%s"' "$value"
+}
+
+json_result() {
+  printf '{"status":%s,"current":%s,"suggested":%s,"bump":%s,"reason":%s}\n' "$(json_string "$1")" "$(json_string "$2")" "$(json_string "$3")" "$(json_string "$4")" "$(json_string "$5")"
+}
+
 # ------------------------------------------------------------------------------
 # 1. Check if HEAD is ALREADY tagged
 # ------------------------------------------------------------------------------
@@ -70,7 +89,7 @@ if [[ -n "$EXACT_TAG" ]]; then
   if [[ "$FORMAT" == "tag-only" ]]; then
     echo "$EXACT_TAG"
   elif [[ "$FORMAT" == "json" ]]; then
-    printf '{"status":"already_tagged","current":"%s","suggested":"%s","bump":"none","reason":"HEAD is already tagged"}\n' "$EXACT_TAG" "$EXACT_TAG"
+    json_result already_tagged "$EXACT_TAG" "$EXACT_TAG" none "HEAD is already tagged"
   else
     printf "%sCurrent commit is already tagged as '%s'. No upgrade recommended.%s\n" "$YELLOW" "$EXACT_TAG" "$RESET"
   fi
@@ -115,7 +134,7 @@ if [[ -z "$COMMIT_LOGS" ]]; then
   if [[ "$FORMAT" == "tag-only" ]]; then
     echo "$LATEST_TAG"
   elif [[ "$FORMAT" == "json" ]]; then
-    printf '{"status":"no_commits","current":"%s","suggested":"%s","bump":"none","reason":"No new commits found"}\n' "$LATEST_TAG" "$LATEST_TAG"
+    json_result no_commits "$LATEST_TAG" "$LATEST_TAG" none "No new commits found"
   else
     printf "%sNo new commits found since tag '%s'.%s\n" "$YELLOW" "$LATEST_TAG" "$RESET"
   fi
@@ -203,10 +222,7 @@ case "$FORMAT" in
     echo "$NEXT_TAG"
     ;;
   json)
-    # Escape quotes in REASON string for clean JSON output
-    SAFE_REASON=$(echo "$REASON" | sed 's/"/\\"/g')
-    printf '{"status":"ok","current":"%s","suggested":"%s","bump":"%s","reason":"%s"}\n' \
-      "$LATEST_TAG" "$NEXT_TAG" "$BUMP" "$SAFE_REASON"
+    json_result ok "$LATEST_TAG" "$NEXT_TAG" "$BUMP" "$REASON"
     ;;
   text)
     BUMP_COLOR="$GREEN"
