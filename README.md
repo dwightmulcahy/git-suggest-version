@@ -69,6 +69,7 @@ git suggest-version [OPTIONS]
 | `--tag-only` | Outputs **only** the target tag string (`v1.3.0`). Useful for script piping. |
 | `--no-color` | Disable ANSI colors in terminal output. |
 | `--json` | Outputs execution result as structured JSON. |
+| `-V`, `--version` | Show the installed tool version (works outside a Git repository). |
 | `-h`, `--help` | Displays help information. |
 
 ---
@@ -112,6 +113,8 @@ $ git suggest-version --json
 ---
 
 ## Releases
+
+Use `git suggest-version --version` (or `-V`) to identify the installed executable. Release assets report their exact release tag; unbuilt source checkouts report `development`. This is independent of the repository being analyzed.
 
 Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux/macOS tests and the 100% Bash line coverage gate, then publishes the executable script, release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
 
