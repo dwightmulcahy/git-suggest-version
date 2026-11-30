@@ -53,6 +53,19 @@ class CLI(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.strip()
 
+    def test_tool_version(self):
+        self.assertEqual(self.cli("--version"), "git-suggest-version development")
+        self.assertEqual(self.cli("-V"), "git-suggest-version development")
+        self.assertEqual(self.cli("--yes", "--version"), "git-suggest-version development")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+        with tempfile.TemporaryDirectory() as outside:
+            result = subprocess.run(
+                ["bash", str(SCRIPT), "--version"], cwd=outside,
+                capture_output=True, text=True, check=True,
+            )
+            self.assertEqual(result.stdout.strip(), "git-suggest-version development")
+            self.assertEqual(result.stderr, "")
+
     def test_help_and_unknown(self):
         self.assertIn("Usage:", self.cli("--help"))
         self.assertIn("Usage:", self.cli("-h"))
