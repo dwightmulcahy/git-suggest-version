@@ -18,7 +18,15 @@ A lightweight Git subcommand with no additional package dependencies (requires G
 
 ## Installation
 
-### macOS & Linux
+### Homebrew (macOS & Linux)
+
+```bash
+brew install dwightmulcahy/tap/git-suggest-version
+```
+
+Upgrade with `brew upgrade git-suggest-version`.
+
+### Manual (macOS & Linux)
 
 1. **Create local bin directory** (if it doesn't already exist) and place the script:
    ```bash
