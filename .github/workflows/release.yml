@@ -43,4 +43,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/git-suggest-version dist/release-notes.md dist/SHA256SUMS --verify-tag --title "git-suggest-version $TAG" --notes-file dist/release-notes.md
+          gh release create "$TAG" dist/git-suggest-version dist/release-notes.md dist/SHA256SUMS --verify-tag --title "$TAG" --notes-file dist/release-notes.md
