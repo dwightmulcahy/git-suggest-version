@@ -22,7 +22,7 @@ def main(tag):
             candidates.append((tuple(map(int, match.groups())), candidate.startswith("v"), candidate))
     previous = max(candidates)[2] if candidates else None
     target = f"refs/tags/{previous}..{commit}" if previous else commit
-    print(f"# git-suggest-version {tag}\n\n## Changes\n")
+    print("## Changes\n")
     print(git("log", "--format=- %s (%h)", target))
 
 
