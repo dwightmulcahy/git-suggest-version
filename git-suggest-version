@@ -2,6 +2,9 @@
 
 set -euo pipefail
 
+# Replaced with the exact release tag when building a release asset.
+TOOL_VERSION='development'
+
 # ------------------------------------------------------------------------------
 # CLI Flag Handling
 # ------------------------------------------------------------------------------
@@ -28,6 +31,10 @@ for arg in "$@"; do
     --no-color)
       NO_COLOR_FLAG=true
       ;;
+    -V|--version)
+      printf 'git-suggest-version %s\n' "$TOOL_VERSION"
+      exit 0
+      ;;
     -h|--help)
       echo "Usage: git suggest-version [OPTIONS]"
       echo ""
@@ -37,6 +44,7 @@ for arg in "$@"; do
       echo "  -c, --create  Prompt to create the Git tag locally if an upgrade is recommended"
       echo "  -y, --yes     Create the annotated local tag without prompting"
       echo "  --no-color    Disable terminal colors"
+      echo "  -V, --version Show the installed tool version"
       echo "  -h, --help    Show this help message"
       exit 0
       ;;
