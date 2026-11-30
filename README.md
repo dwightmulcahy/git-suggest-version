@@ -124,7 +124,7 @@ $ git suggest-version --json
 
 Use `git suggest-version --version` (or `-V`) to identify the installed executable. Release assets report their exact release tag; unbuilt source checkouts report `development`. This is independent of the repository being analyzed.
 
-Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux/macOS tests and the 100% Bash line coverage gate, then publishes the executable script, release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
+Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux tests and the 100% Bash line coverage gate, then publishes the executable script, release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
 
 To prepare a release locally:
 
@@ -150,3 +150,5 @@ Run `git suggest-version --yes` (or `-y`) to create the suggested annotated tag 
 ### Terminal colors
 
 Human-readable output uses ANSI colors only when stdout is a terminal and TERM is not dumb. Set NO_COLOR to a nonempty value or pass --no-color to disable. Redirected output, JSON and tag-only output remain plain text.
+
+CI runs the full test suite and coverage gate on Ubuntu. The [Homebrew tap](https://github.com/dwightmulcahy/homebrew-tap) separately validates generated formula installation and smoke tests on macOS and Linux.
