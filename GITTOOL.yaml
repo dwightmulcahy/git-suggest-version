@@ -1,4 +1,4 @@
-# git-tools manifest: https://github.com/dwightmulcahy/git-tools
+# Homebrew discovery manifest: https://github.com/dwightmulcahy/homebrew-tap
 schema: 1
 name: suggest-version
 description: Suggest the next SemVer tag from Conventional Commits
