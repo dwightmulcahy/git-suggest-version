@@ -33,7 +33,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           mkdir -p dist
-          install -m 0755 git-suggest-version dist/git-suggest-version
+          sed "s/^TOOL_VERSION='development'$/TOOL_VERSION='$TAG'/" git-suggest-version > dist/git-suggest-version
+          chmod 0755 dist/git-suggest-version
+          test "$(dist/git-suggest-version --version)" = "git-suggest-version $TAG"
           python3 scripts/release_notes.py "$TAG" > dist/release-notes.md
           (cd dist && sha256sum git-suggest-version release-notes.md > SHA256SUMS)
       - name: Publish existing tag
