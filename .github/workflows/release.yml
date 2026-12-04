@@ -44,3 +44,25 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           gh release create "$TAG" dist/git-suggest-version dist/release-notes.md dist/SHA256SUMS --verify-tag --title "$TAG" --notes-file dist/release-notes.md
+      # The tap (dwightmulcahy/homebrew-tap) rebuilds its formulae from the latest releases
+      # once a day; tell it now so `brew install` gets this release right away. Needs
+      # HOMEBREW_TAP_TOKEN: a fine-grained token for homebrew-tap with Contents read/write.
+      # The release is already published, so a missing token or a failed call only warns.
+      - name: Notify the Homebrew tap
+        env:
+          GH_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "::notice::HOMEBREW_TAP_TOKEN is not set; the tap picks up $TAG at its next daily sync"
+            exit 0
+          fi
+          for attempt in 1 2 3; do
+            if gh api repos/dwightmulcahy/homebrew-tap/dispatches -f event_type=tool-released \
+                 -f "client_payload[tool]=git-suggest-version" -f "client_payload[version]=${TAG#v}"; then
+              echo "Asked the Homebrew tap to sync $TAG"
+              exit 0
+            fi
+            sleep $((attempt * 10))
+          done
+          echo "::warning::could not notify the Homebrew tap; it picks up $TAG at its next daily sync"

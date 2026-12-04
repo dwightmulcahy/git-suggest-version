@@ -24,7 +24,7 @@ A lightweight Git subcommand with no additional package dependencies (requires G
 brew install dwightmulcahy/tap/git-suggest-version
 ```
 
-Upgrade with `brew upgrade git-suggest-version`.
+Upgrade with `brew upgrade git-suggest-version`. A release reaches the tap within minutes when the repository has the `HOMEBREW_TAP_TOKEN` secret (a fine-grained token for `dwightmulcahy/homebrew-tap` with Contents read and write); otherwise at the tap's next daily sync.
 
 ### Manual (macOS & Linux)
 
