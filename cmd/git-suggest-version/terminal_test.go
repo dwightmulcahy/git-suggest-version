@@ -55,6 +55,7 @@ func TestTerminalRegression(t *testing.T) {
 		// this known PTY harness artifact; keep the tool output unmodified.
 		output := strings.ReplaceAll(string(out), "\r\n", "\n")
 		if runtime.GOOS == "darwin" {
+			output = strings.TrimPrefix(output, "^D\b\b")
 			output = strings.TrimPrefix(output, "\x04\b\b")
 		}
 		return strings.TrimSpace(output)
