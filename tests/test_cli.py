@@ -288,5 +288,74 @@ class CLI(unittest.TestCase):
         self.assertEqual(self.cli("--tag-only"), "v1.2.4")
 
 
+    def test_manual_bump_overrides(self):
+        self.commit("feat!: incompatible")
+        for flags, bump, expected in (
+            (("--major", "-M"), "major", "v2.0.0"),
+            (("--minor", "-m"), "minor", "v1.3.0"),
+            (("--patch", "-p"), "patch", "v1.2.4"),
+        ):
+            for flag in flags:
+                with self.subTest(flag=flag):
+                    self.assertEqual(self.cli(flag, "--tag-only"), expected)
+                    data = json.loads(self.cli(flag, "--json"))
+                    self.assertEqual(data["bump"], bump)
+                    self.assertEqual(data["suggested"], expected)
+                    self.assertEqual(data["reason"], f"Manual override: {bump} bump requested.")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+    def test_manual_major_over_fix(self):
+        self.commit("fix: bug")
+        self.assertIn("v2.0.0 (major bump)", self.cli("--major"))
+
+    def test_manual_bump_conflict(self):
+        self.commit("fix: bug")
+        for flags in (("-M", "--minor"), ("--patch", "-M"), ("-m", "-p")):
+            with self.subTest(flags=flags):
+                result = self.run_cli(*flags, "--yes")
+                self.assertNotEqual(result.returncode, 0)
+                self.assertIn("mutually exclusive", result.stderr)
+                self.assertEqual(result.stdout, "")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+        self.assertEqual(self.cli("--minor", "-m", "--tag-only"), "v1.3.0")
+
+    def test_manual_initial_patch(self):
+        self.git("tag", "-d", "v1.2.3")
+        self.assertEqual(self.cli("--patch", "--tag-only"), "v0.0.1")
+        self.assertEqual(self.cli("--tag-only"), "v0.1.0")
+
+    def test_manual_unprefixed(self):
+        self.git("tag", "-d", "v1.2.3")
+        self.git("tag", "1.2.3")
+        self.commit("fix: bug")
+        self.assertEqual(self.cli("--major", "--tag-only"), "2.0.0")
+
+    def test_manual_yes_json(self):
+        self.commit("fix: bug")
+        result = self.run_cli("--minor", "--yes", "--json")
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(json.loads(result.stdout)["suggested"], "v1.3.0")
+        self.assertIn("Successfully created", result.stderr)
+        self.assertEqual(self.git("cat-file", "-t", "v1.3.0"), "tag")
+        self.assertEqual(self.git("rev-list", "-n", "1", "v1.3.0"), self.git("rev-parse", "HEAD"))
+
+    def test_manual_interactive_creation(self):
+        self.commit("feat: new")
+        self.assertIn("Successfully created", self.cli("--patch", "-c", answer="y"))
+        self.assertEqual(self.git("cat-file", "-t", "v1.2.4"), "tag")
+
+    def test_manual_already_tagged(self):
+        data = json.loads(self.cli("--major", "--yes", "--json"))
+        self.assertEqual(data["status"], "already_tagged")
+        self.assertEqual(data["suggested"], "v1.2.3")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+    def test_manual_empty_repository(self):
+        self.git("checkout", "--orphan", "empty")
+        data = json.loads(self.cli("--major", "--yes", "--json"))
+        self.assertEqual(data["status"], "no_commits")
+        self.assertEqual(self.git("tag"), "v1.2.3")
+
+
 if __name__ == "__main__":
     unittest.main()
