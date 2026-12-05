@@ -50,7 +50,14 @@ func TestTerminalRegression(t *testing.T) {
 		if err != nil {
 			t.Fatalf("PTY: %v: %s", err, out)
 		}
-		return strings.TrimSpace(strings.ReplaceAll(string(out), "\r\n", "\n"))
+		// BSD script emits the stdin EOF (Ctrl-D) and a two-character
+		// backspace echo before the child command's output.  Strip only
+		// this known PTY harness artifact; keep the tool output unmodified.
+		output := strings.ReplaceAll(string(out), "\r\n", "\n")
+		if runtime.GOOS == "darwin" {
+			output = strings.TrimPrefix(output, "\x04\b\b")
+		}
+		return strings.TrimSpace(output)
 	}
 	out := run("xterm", "")
 	for _, want := range []string{"\x1b[32m", "\x1b[33m", "v1.3.0"} {
