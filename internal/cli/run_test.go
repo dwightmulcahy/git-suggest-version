@@ -5,6 +5,8 @@ import (
  "errors"
  "strings"
  "testing"
+ "github.com/dwightmulcahy/git-suggest-version/internal/history"
+ "github.com/dwightmulcahy/git-suggest-version/internal/output"
 )
 
 func TestRun(t *testing.T){
@@ -52,5 +54,23 @@ func TestRun(t *testing.T){
  if code!=tc.code || !strings.Contains(out.String()+stderr.String(),tc.want){t.Fatalf("code %d stdout %q stderr %q",code,out.String(),stderr.String())}
  if (tc.name=="yes"||tc.name=="prompt yes"||tc.name=="tag error")!=(calls==1){t.Fatalf("tag calls %d",calls)}
  })
+ }
+}
+
+type failingOutput struct{}
+func (failingOutput) Write([]byte)(int,error){return 0,errors.New("output failed")}
+
+func TestRunFailures(t *testing.T){
+ git:=func(args ...string)(string,error){
+  if args[0]=="tag" {if args[1]=="--merged" {return "v1.2.3",nil};return "",nil}
+  return "abc fix: bug",nil
+ }
+ var stderr bytes.Buffer
+ e:=Environment{In:strings.NewReader(""),Out:failingOutput{},Err:&stderr,Git:git}
+ if Run(nil,e)!=1 || !strings.Contains(stderr.String(),"output failed"){t.Fatal(stderr.String())}
+ e.Out=&bytes.Buffer{}
+ if run(nil,e,func(history.State,string)(output.Result,error){return output.Result{},errors.New("calculation failed")})!=1 || !strings.Contains(stderr.String(),"calculation failed"){t.Fatal(stderr.String())}
+ for _,tc:=range []struct{current,override string}{{"invalid",""},{"v1.2.3","invalid"}}{
+  if _,err:=calculate(history.State{Current:tc.current},tc.override);err==nil{t.Fatalf("expected error for %+v",tc)}
  }
 }

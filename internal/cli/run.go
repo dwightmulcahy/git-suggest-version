@@ -18,6 +18,10 @@ type Environment struct {
 }
 
 func Run(args []string, e Environment) int {
+ return run(args,e,calculate)
+}
+
+func run(args []string, e Environment, recommend func(history.State,string) (output.Result,error)) int {
  fail := func(err error) int { fmt.Fprintln(e.Err,"Error:",err); return 1 }
  o,err:=Parse(args)
  if err!=nil {return fail(err)}
@@ -32,12 +36,8 @@ func Run(args []string, e Environment) int {
  case !s.Commits:
   r.Status,r.Reason="no_commits","No new commits found"
  default:
-  rec:=conventional.Analyze(s.Current,s.Subjects,s.Bodies,o.Override)
-  v,err:=semver.Parse(s.Current)
+  r,err=recommend(s,o.Override)
   if err!=nil {return fail(err)}
-  next,err:=v.Bump(rec.Bump)
-  if err!=nil {return fail(err)}
-  r.Status,r.Suggested,r.Bump,r.Reason="ok",next.String(),rec.Bump,rec.Reason
  }
  p:=output.Colors(o.Format,o.NoColor,e.Terminal,e.NoColor,e.Term)
  if err:=output.Render(e.Out,o.Format,r,p);err!=nil {return fail(err)}
@@ -59,4 +59,13 @@ func Run(args []string, e Environment) int {
  if err:=history.CreateTag(e.Git,r.Suggested,r.Reason);err!=nil {return fail(err)}
  fmt.Fprintf(dest,"%sSuccessfully created tag %s.%s\n",p.Green,r.Suggested,p.Reset)
  return 0
+}
+
+func calculate(s history.State, override string) (output.Result,error) {
+ rec:=conventional.Analyze(s.Current,s.Subjects,s.Bodies,override)
+ v,err:=semver.Parse(s.Current)
+ if err!=nil {return output.Result{},err}
+ next,err:=v.Bump(rec.Bump)
+ if err!=nil {return output.Result{},err}
+ return output.Result{Status:"ok",Current:s.Current,Suggested:next.String(),Bump:rec.Bump,Reason:rec.Reason},nil
 }
