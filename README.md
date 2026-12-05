@@ -74,6 +74,9 @@ git suggest-version [OPTIONS]
 | :--- | :--- |
 | `-c`, `--create` | Prompts to create an annotated local Git tag if a version bump is recommended. |
 | `-y`, `--yes` | Create an annotated local tag without prompting (also works with JSON and tag-only output). |
+| `-M`, `--major` | Override automatic detection with a major version bump. |
+| `-m`, `--minor` | Override automatic detection with a minor version bump. |
+| `-p`, `--patch` | Override automatic detection with a patch version bump. |
 | `--tag-only` | Outputs **only** the target tag string (`v1.3.0`). Useful for script piping. |
 | `--no-color` | Disable ANSI colors in terminal output. |
 | `--json` | Outputs execution result as structured JSON. |
@@ -81,6 +84,19 @@ git suggest-version [OPTIONS]
 | `-h`, `--help` | Displays help information. |
 
 ---
+
+### Manual bump overrides
+
+Choose exactly one bump level when commit classification does not reflect your intended release. From `v1.2.3`, assuming untagged commits:
+
+```bash
+git suggest-version --major --tag-only  # v2.0.0
+git suggest-version --minor --tag-only  # v1.3.0
+git suggest-version --patch --tag-only  # v1.2.4
+git suggest-version -m -y               # Create v1.3.0 locally
+```
+
+An override takes precedence over Conventional Commits and the initial-release rule (an explicit patch from the untagged baseline yields `v0.0.1`). Conflicting bump levels are rejected. The existing already-tagged HEAD and empty-repository protections still apply. Overrides do not create a tag unless combined with `--create` or `--yes`; no tags are pushed automatically. JSON reports the chosen bump and a manual-override reason.
 
 ## Usage Examples
 
