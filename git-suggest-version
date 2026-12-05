@@ -12,6 +12,7 @@ FORMAT="text" # Options: text, tag-only, json
 CREATE_TAG=false
 ASSUME_YES=false
 NO_COLOR_FLAG=false
+BUMP_OVERRIDE=""
 
 for arg in "$@"; do
   case "$arg" in
@@ -28,6 +29,18 @@ for arg in "$@"; do
       CREATE_TAG=true
       ASSUME_YES=true
       ;;
+    -M|--major|-m|--minor|-p|--patch)
+      case "$arg" in
+        -M|--major) requested="major" ;;
+        -m|--minor) requested="minor" ;;
+        -p|--patch) requested="patch" ;;
+      esac
+      if [[ -n "$BUMP_OVERRIDE" && "$BUMP_OVERRIDE" != "$requested" ]]; then
+        echo "Error: --major, --minor and --patch are mutually exclusive" >&2
+        exit 1
+      fi
+      BUMP_OVERRIDE="$requested"
+      ;;
     --no-color)
       NO_COLOR_FLAG=true
       ;;
@@ -43,6 +56,9 @@ for arg in "$@"; do
       echo "  --json        Output result as a JSON object"
       echo "  -c, --create  Prompt to create the Git tag locally if an upgrade is recommended"
       echo "  -y, --yes     Create the annotated local tag without prompting"
+      echo "  -M, --major   Override automatic detection with a major bump"
+      echo "  -m, --minor   Override automatic detection with a minor bump"
+      echo "  -p, --patch   Override automatic detection with a patch bump"
       echo "  --no-color    Disable terminal colors"
       echo "  -V, --version Show the installed tool version"
       echo "  -h, --help    Show this help message"
@@ -191,6 +207,12 @@ fi
 if [[ ("$MAJOR" -eq 0 && "$MINOR" -eq 0 && "$PATCH" -eq 0) && "$BUMP" == "patch" ]]; then
   BUMP="minor"
   REASON="Initial release baseline (no previous tags found)."
+fi
+
+# Explicit selection takes precedence over automatic and initial-release rules.
+if [[ -n "$BUMP_OVERRIDE" ]]; then
+  BUMP="$BUMP_OVERRIDE"
+  REASON="Manual override: $BUMP bump requested."
 fi
 
 NEW_MAJOR="$MAJOR"
