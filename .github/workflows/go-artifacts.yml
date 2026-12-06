@@ -1,0 +1,26 @@
+name: Go release artifacts
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and verify release candidates
+        run: |
+          bash scripts/build_go_artifacts.sh v0.0.0 dist-go
+          (cd dist-go && sha256sum -c SHA256SUMS)
+          test "$(wc -l < dist-go/SHA256SUMS)" -eq 4
+          test "$(dist-go/git-suggest-version-linux-amd64 --version)" = "git-suggest-version v0.0.0"
+          dist-go/git-suggest-version-linux-amd64 --help
+          if bash scripts/build_go_artifacts.sh invalid dist-invalid; then exit 1; fi
