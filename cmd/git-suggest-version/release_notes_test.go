@@ -103,11 +103,10 @@ func TestNativeReleaseNotesStableTagValidation(t *testing.T) {
 // Compile-time test that binary-independent release-note rendering works with
 // buffered output just as the file-writing release stage expects.
 func TestNativeReleaseNotesOutput(t *testing.T) {
-	dir, git := regressionRepo(t)
+	dir, _ := regressionRepo(t)
 	var buffer bytes.Buffer
 	notes, err := renderReleaseNotes(history.Git(dir),"v1.2.3")
 	if err != nil { t.Fatal(err) }
 	buffer.WriteString(notes)
 	if !strings.Contains(buffer.String(),"## Changes") { t.Fatal("missing release notes") }
-	_ = git
 }
