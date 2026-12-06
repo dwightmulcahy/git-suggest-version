@@ -63,6 +63,7 @@ func TestNativeReleaseNotesRegression(t *testing.T) {
 				git("tag","1.3.0")
 				check("v1.3.0",[]string{"feat: new"},[]string{"chore: initial"},false)
 			case "unreachable and unstable tags":
+				git("tag", "-d", "v1.2.3")
 				git("tag","v1.0.0")
 				base := git("rev-parse","HEAD")
 				git("checkout","-b","other")
