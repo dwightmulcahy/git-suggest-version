@@ -52,6 +52,7 @@ func TestNativeReleaseNotesRegression(t *testing.T) {
 			}
 			switch scenario {
 			case "first release":
+				git("tag", "-d", "v1.2.3")
 				git("tag", "v0.1.0")
 				check("v0.1.0",[]string{"chore: initial"},nil,false)
 			case "incremental release":
@@ -80,6 +81,7 @@ func TestNativeReleaseNotesRegression(t *testing.T) {
 			case "missing tag":
 				check("v8.8.8",nil,nil,true)
 			case "numeric versions and aliases":
+				git("tag", "-d", "v1.2.3")
 				git("tag","v1.2.0")
 				git("tag","1.2.0")
 				git("commit","--allow-empty","-qm","fix: next")
