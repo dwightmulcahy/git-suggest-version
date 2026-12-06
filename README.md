@@ -1,6 +1,6 @@
 # git-suggest-version
 
-A lightweight Git subcommand with no additional package dependencies (requires Git, Bash and standard Unix utilities) that analyzes commit logs since your last Semantic Version (SemVer) tag and recommends the next logical version bump based on [Conventional Commits](https://www.conventionalcommits.org/).
+A lightweight Git subcommand with no additional package dependencies (requires only Git at runtime) that analyzes commit logs since your last Semantic Version (SemVer) tag and recommends the next logical version bump based on [Conventional Commits](https://www.conventionalcommits.org/).
 
 ---
 
@@ -28,23 +28,14 @@ Upgrade with `brew upgrade git-suggest-version`. A release reaches the tap withi
 
 ### Manual (macOS & Linux)
 
-1. **Create local bin directory** (if it doesn't already exist) and place the script:
-   ```bash
-   mkdir -p ~/.local/bin
-   ```
+Download the native binary matching your OS (linux or darwin) and architecture (amd64 or arm64) from the GitHub release. Verify the checksums before installing.
 
-2. **Save the script** as `git-suggest-version` inside `~/.local/bin/`
+```bash
+mkdir -p ~/.local/bin
+install -m 755 git-suggest-version-darwin-arm64 ~/.local/bin/git-suggest-version
+```
 
-3. **Make executable:**
-   ```bash
-   chmod +x ~/.local/bin/git-suggest-version
-   ```
-
-4. **Ensure `~/.local/bin` is in your PATH** (Zsh default on macOS):
-   ```bash
-   echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
-   source ~/.zshrc
-   ```
+Replace the example asset name with your platform's asset. Ensure ~/.local/bin is in PATH. To build from source with Go 1.23 or newer, run `go build -o git-suggest-version ./cmd/git-suggest-version`.
 
 ---
 
@@ -140,7 +131,7 @@ $ git suggest-version --json
 
 Use `git suggest-version --version` (or `-V`) to identify the installed executable. Release assets report their exact release tag; unbuilt source checkouts report `development`. This is independent of the repository being analyzed.
 
-Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux tests and the 100% Bash line coverage gate, then publishes the executable script, release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
+Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux and macOS tests, race checks, vet and the 100% Go statement coverage gate, then publishes four native binaries (Linux/macOS, amd64/arm64), release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
 
 To prepare a release locally:
 
@@ -151,7 +142,7 @@ git suggest-version --yes
 git push origin vX.Y.Z
 ```
 
-Download the executable, release-notes.md and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
+Download the native binaries, release-notes.md and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
 
 ---
 
@@ -167,4 +158,4 @@ Run `git suggest-version --yes` (or `-y`) to create the suggested annotated tag 
 
 Human-readable output uses ANSI colors only when stdout is a terminal and TERM is not dumb. Set NO_COLOR to a nonempty value or pass --no-color to disable. Redirected output, JSON and tag-only output remain plain text.
 
-CI runs the full test suite and coverage gate on Ubuntu. The [Homebrew tap](https://github.com/dwightmulcahy/homebrew-tap) separately validates generated formula installation and smoke tests on macOS and Linux.
+CI runs the full Go test suite and coverage gate on Ubuntu and macOS. The [Homebrew tap](https://github.com/dwightmulcahy/homebrew-tap) separately validates generated formula installation and smoke tests on macOS and Linux.
