@@ -40,3 +40,7 @@ jobs:
           cache: false
       - run: go version
       - run: make go-check
+      - name: Verify original CLI regression expectations against Go
+        run: |
+          go build -o "$RUNNER_TEMP/gsv-native" ./cmd/git-suggest-version
+          GSV_NATIVE_BINARY="$RUNNER_TEMP/gsv-native" python3 -m unittest discover -s tests -p test_cli.py -v

@@ -9,6 +9,10 @@ import uuid
 from pathlib import Path
 
 SCRIPT = Path(__file__).resolve().parents[1] / "git-suggest-version"
+NATIVE = os.environ.get("GSV_NATIVE_BINARY")
+
+def executable(*args):
+    return [NATIVE, *args] if NATIVE else ["bash", str(SCRIPT), *args]
 
 
 class CLI(unittest.TestCase):
@@ -32,7 +36,7 @@ class CLI(unittest.TestCase):
         self.git("commit", "--allow-empty", "-qm", subject, *body)
 
     def command(self, *args):
-        command = ["bash", str(SCRIPT), *args]
+        command = executable(*args)
         coverage = os.environ.get("CLI_KCOV_DIR")
         if coverage:
             command = [
@@ -60,7 +64,7 @@ class CLI(unittest.TestCase):
         self.assertEqual(self.git("tag"), "v1.2.3")
         with tempfile.TemporaryDirectory() as outside:
             result = subprocess.run(
-                ["bash", str(SCRIPT), "--version"], cwd=outside,
+                executable("--version"), cwd=outside,
                 capture_output=True, text=True, check=True,
             )
             self.assertEqual(result.stdout.strip(), "git-suggest-version development")
