@@ -1,161 +1,144 @@
 # git-suggest-version
 
-A lightweight Git subcommand with no additional package dependencies (requires only Git at runtime) that analyzes commit logs since your last Semantic Version (SemVer) tag and recommends the next logical version bump based on [Conventional Commits](https://www.conventionalcommits.org/).
+**Know your next release version before you tag it.**
 
----
+[![CI](https://github.com/dwightmulcahy/git-suggest-version/actions/workflows/ci.yml/badge.svg)](https://github.com/dwightmulcahy/git-suggest-version/actions/workflows/ci.yml)
+[![Native artifacts](https://github.com/dwightmulcahy/git-suggest-version/actions/workflows/go-artifacts.yml/badge.svg)](https://github.com/dwightmulcahy/git-suggest-version/actions/workflows/go-artifacts.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-## Key Features
+A lightweight, native Go Git subcommand that recommends your next [Semantic Version](https://semver.org/) from [Conventional Commits](https://www.conventionalcommits.org/). Only Git is required at runtime.
 
-- **Conventional Commit Parsing:** Automatically detects `feat:`, `fix:`, `refactor:`, `chore:`, and breaking changes.
-- **Breaking Change Detection:** Catches `BREAKING CHANGE:` headers/footers as well as scope breaker syntax (e.g., `feat(api)!:` or `fix!:`).
-- **Multi-Line Body Inspection:** Scans full commit bodies for `BREAKING CHANGE:` footers, ensuring breaking updates aren't missed even if not in the summary line.
-- **Tagged HEAD Awareness:** Immediately alerts you if the current `HEAD` is already tagged, preventing redundant bumps.
-- **Git Native Integration:** Installs as a `git-*` binary so you can execute it natively as `git suggest-version`.
-- **Interactive Mode:** Optionally prompt to create an annotated local Git tag on the fly (`-c` / `--create`).
-- **CI/CD Ready:** Offers structured JSON (`--json`) and raw string output (`--tag-only`) for automated deployment workflows.
+![Illustrative terminal session showing a minor version recommendation](docs/images/recommendation.svg)
 
----
+## Install
 
-## Installation
+**Homebrew (macOS and Linux)**
 
-### Homebrew (macOS & Linux)
-
-```bash
+```sh
 brew install dwightmulcahy/tap/git-suggest-version
 ```
 
-Upgrade with `brew upgrade git-suggest-version`. A release reaches the tap within minutes when the repository has the `HOMEBREW_TAP_TOKEN` secret (a fine-grained token for `dwightmulcahy/homebrew-tap` with Contents read and write); otherwise at the tap's next daily sync.
+Upgrade with `brew upgrade git-suggest-version`.
 
-### Manual (macOS & Linux)
+**Native binaries:** See [GitHub Releases](https://github.com/dwightmulcahy/git-suggest-version/releases). Native Go releases provide Linux and macOS binaries for amd64 and arm64. Download the matching binary and SHA256SUMS, then verify the matching checksum before installing. Older releases may still contain the legacy script.
 
-Download the native binary matching your OS (linux or darwin) and architecture (amd64 or arm64) from the GitHub release. Verify the checksums before installing.
+**Build from source** (Go 1.23+):
 
-```bash
-mkdir -p ~/.local/bin
-install -m 755 git-suggest-version-darwin-arm64 ~/.local/bin/git-suggest-version
+```sh
+go install github.com/dwightmulcahy/git-suggest-version/cmd/git-suggest-version@latest
 ```
 
-Replace the example asset name with your platform's asset. Ensure ~/.local/bin is in PATH. To build from source with Go 1.23 or newer, run `go build -o git-suggest-version ./cmd/git-suggest-version`.
+Alternatively, clone the repository and run `go build -o git-suggest-version ./cmd/git-suggest-version`, then install the executable in a directory on PATH.
 
----
+### Optional Zsh alias
 
-## How It Works
+Add this shortcut to your `~/.zshrc`:
 
-`git-suggest-version` inspects the commit messages between the highest stable SemVer tag reachable from `HEAD` (`vX.Y.Z` or `X.Y.Z`) and `HEAD`. Nonversion tags, prereleases, build metadata, leading-zero components and tags on unrelated branches are ignored. When equal versions exist, the `v`-prefixed tag wins. If HEAD has a valid stable tag, no upgrade is recommended. With no reachable stable tag, the baseline is `v0.0.0`.
-
-| Bump Level | Conventional Commit Pattern | Example |
-| :--- | :--- | :--- |
-| **MAJOR** | Contains `BREAKING CHANGE:` header/footer or `!` scope breaker | `feat(api)!: drop deprecated v1 endpoints` |
-| **MINOR** | Starts with `feat:` or `feat(scope):` | `feat(auth): add OAuth2 provider` |
-| **PATCH** | Starts with `fix:`, `fix(scope):`, or default fallback | `fix(db): resolve connection pool timeout` |
-
----
-
-## Usage & CLI Reference
-
-Run the command from within **any Git repository**:
-
-```bash
-git suggest-version [OPTIONS]
+```zsh
+alias gsv='git suggest-version'
 ```
 
-### Options
+Reload your shell configuration:
 
-| Flag | Description |
-| :--- | :--- |
-| `-c`, `--create` | Prompts to create an annotated local Git tag if a version bump is recommended. |
-| `-y`, `--yes` | Create an annotated local tag without prompting (also works with JSON and tag-only output). |
-| `-M`, `--major` | Override automatic detection with a major version bump. |
-| `-m`, `--minor` | Override automatic detection with a minor version bump. |
-| `-p`, `--patch` | Override automatic detection with a patch version bump. |
-| `--tag-only` | Outputs **only** the target tag string (`v1.3.0`). Useful for script piping. |
-| `--no-color` | Disable ANSI colors in terminal output. |
-| `--json` | Outputs execution result as structured JSON. |
-| `-V`, `--version` | Show the installed tool version (works outside a Git repository). |
-| `-h`, `--help` | Displays help information. |
-
----
-
-### Manual bump overrides
-
-Choose exactly one bump level when commit classification does not reflect your intended release. From `v1.2.3`, assuming untagged commits:
-
-```bash
-git suggest-version --major --tag-only  # v2.0.0
-git suggest-version --minor --tag-only  # v1.3.0
-git suggest-version --patch --tag-only  # v1.2.4
-git suggest-version -m -y               # Create v1.3.0 locally
+```zsh
+source ~/.zshrc
 ```
 
-An override takes precedence over Conventional Commits and the initial-release rule (an explicit patch from the untagged baseline yields `v0.0.1`). Conflicting bump levels are rejected. The existing already-tagged HEAD and empty-repository protections still apply. Overrides do not create a tag unless combined with `--create` or `--yes`; no tags are pushed automatically. JSON reports the chosen bump and a manual-override reason.
+Then use the shorter command with any existing option:
 
-## Usage Examples
-
-### 1. Default Terminal Output
-```bash
-$ git suggest-version
-Current tag:  v1.2.3
-Suggested:    v1.3.0 (minor bump)
-Reason:       Found new feature -> a1b2c3d feat(auth): add token refresh
+```zsh
+gsv
+gsv -h
+gsv --tag-only
+gsv -M
+gsv -c
 ```
 
-### 2. Interactive Tag Creation
-```bash
-$ git suggest-version -c
-Current tag:  v1.2.3
-Suggested:    v1.3.0 (minor bump)
-Reason:       Found new feature -> a1b2c3d feat(auth): add token refresh
+## Quick start
 
-Create annotated tag v1.3.0 locally? [y/N] y
-Successfully created tag v1.3.0.
+Inside a Git repository:
+
+```sh
+git suggest-version             # Recommend a version
+git suggest-version --tag-only  # Print only the tag
+git suggest-version --json      # Structured result
+git suggest-version -c          # Confirm before creating a local tag
 ```
 
-### 3. Pipeline Automation (`--tag-only`)
-```bash
-# Read the recommendation without creating or pushing any tag.
+By default, no tags are created. The tool never pushes tags.
+
+## How it works
+
+The tool finds the highest stable SemVer tag reachable from HEAD, then examines commit subjects and bodies since that tag.
+
+| Change | Example | Bump from v1.2.3 |
+|---|---|---|
+| Breaking | `feat(api)!: remove endpoint` or `BREAKING CHANGE:` footer | **v2.0.0** |
+| Feature | `feat(auth): add OAuth2` | **v1.3.0** |
+| Fix or other change | `fix(db): repair timeout` | **v1.2.4** |
+
+Breaking changes take precedence over features, then fixes and other changes. Unrelated tags, prereleases, build metadata and invalid SemVer tags are ignored. Both prefixed and unprefixed stable tags are supported; equal versions prefer the v-prefixed tag. With no stable tag, the baseline is v0.0.0 and the automatic initial release is v0.1.0. An already-tagged HEAD or empty repository does not produce a new release recommendation.
+
+## Manual overrides
+
+Choose a bump explicitly when commit classification does not reflect your release intent.
+
+![Illustrative terminal session showing major, minor and patch overrides](docs/images/overrides.svg)
+
+Overrides are mutually exclusive and preserve the already-tagged and empty-repository safeguards.
+
+## Create a local tag
+
+Use `-c` to confirm interactively or `-y` to create an annotated tag without prompting.
+
+![Illustrative terminal session showing confirmation and local tag creation](docs/images/tagging.svg)
+
+Review the tag before pushing it. The tool never publishes a release.
+
+## Automation
+
+```sh
 TAG=$(git suggest-version --tag-only)
 printf '%s\n' "$TAG"
+git suggest-version --json
 ```
 
-For automated local tag creation, use `git suggest-version --yes`. It creates an annotated tag only when a bump is recommended. Push an explicitly reviewed tag separately.
+Example JSON:
 
-### 4. Structured Output (`--json`)
-```bash
-$ git suggest-version --json
-{"status":"ok","current":"v1.2.3","suggested":"v1.3.0","bump":"minor","reason":"Found new feature -> a1b2c3d feat(auth): add token refresh"}
+```json
+{"status":"ok","current":"v1.2.3","suggested":"v1.3.0","bump":"minor","reason":"Found new feature -> a1b2c3d feat(auth): add OAuth2"}
 ```
 
----
+JSON and tag-only output remain machine-readable. With `--yes`, tag creation confirmation goes to stderr. Human output uses terminal colors when supported; disable them with `--no-color` or a nonempty `NO_COLOR`.
 
-## Releases
+## CLI reference
 
-Use `git suggest-version --version` (or `-V`) to identify the installed executable. Release assets report their exact release tag; unbuilt source checkouts report `development`. This is independent of the repository being analyzed.
+| Option | Description |
+|---|---|
+| `-c, --create` | Prompt before creating an annotated local tag |
+| `-y, --yes` | Create an annotated local tag without prompting |
+| `-M, --major` | Force a major bump |
+| `-m, --minor` | Force a minor bump |
+| `-p, --patch` | Force a patch bump |
+| `--tag-only` | Print only the suggested tag |
+| `--json` | Print structured JSON |
+| `--no-color` | Disable ANSI colors |
+| `-V, --version` | Print the installed tool version |
+| `-h, --help` | Show help |
 
-Releases are driven by manually created and pushed stable SemVer tags. The release workflow validates the tag, runs Linux and macOS tests, race checks, vet and the 100% Go statement coverage gate, then publishes four native binaries (Linux/macOS, amd64/arm64), release notes and SHA256SUMS. Pushing or merging to main does not create a tag or publish a release.
+## Development and releases
 
-To prepare a release locally:
-
-```bash
-git suggest-version
-git suggest-version --yes
-# After reviewing the local tag, explicitly push that tag only:
-git push origin vX.Y.Z
+```sh
+make test       # Go regression tests
+make go-check   # Vet, race tests and 100% statement coverage gate
 ```
 
-Download the native binaries, release-notes.md and SHA256SUMS from the release page. Verify using sha256sum -c SHA256SUMS (Linux) or shasum -a 256 -c SHA256SUMS (macOS), with all listed files in the same directory.
+CI runs on Linux and macOS. Native releases are triggered only by manually pushed stable SemVer tags, and publish four platform binaries, release notes and SHA256SUMS. Verify downloaded assets with `sha256sum -c SHA256SUMS` (Linux) or `shasum -a 256 -c SHA256SUMS` (macOS) when all listed files are present.
 
----
+The [Homebrew tap](https://github.com/dwightmulcahy/homebrew-tap) discovers releases automatically. The optional HOMEBREW_TAP_TOKEN secret enables immediate synchronization; otherwise the scheduled tap sync handles updates.
+
+Terminal illustrations use representative example commits and are not live screenshots.
 
 ## License
 
-MIT License. Free to use, modify, and distribute across all your projects.
-
-### Noninteractive tagging
-
-Run `git suggest-version --yes` (or `-y`) to create the suggested annotated tag locally without a confirmation prompt. No tag is pushed automatically. With `--json` or `--tag-only`, confirmation goes to stderr, leaving stdout machine-readable.
-
-### Terminal colors
-
-Human-readable output uses ANSI colors only when stdout is a terminal and TERM is not dumb. Set NO_COLOR to a nonempty value or pass --no-color to disable. Redirected output, JSON and tag-only output remain plain text.
-
-CI runs the full Go test suite and coverage gate on Ubuntu and macOS. The [Homebrew tap](https://github.com/dwightmulcahy/homebrew-tap) separately validates generated formula installation and smoke tests on macOS and Linux.
+[MIT](LICENSE)
