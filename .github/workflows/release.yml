@@ -28,22 +28,25 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - uses: actions/setup-go@924ae3a1cded613372ab5595356fb5720e22ba16
+        with:
+          go-version-file: go.mod
+          cache: false
       - name: Build release assets
         env:
           TAG: ${{ github.ref_name }}
         run: |
-          mkdir -p dist
-          sed "s/^TOOL_VERSION='development'$/TOOL_VERSION='$TAG'/" git-suggest-version > dist/git-suggest-version
-          chmod 0755 dist/git-suggest-version
-          test "$(dist/git-suggest-version --version)" = "git-suggest-version $TAG"
-          python3 scripts/release_notes.py "$TAG" > dist/release-notes.md
-          (cd dist && sha256sum git-suggest-version release-notes.md > SHA256SUMS)
+          bash scripts/build_go_artifacts.sh "$TAG" dist
+          (cd dist && sha256sum -c SHA256SUMS)
+          test "$(dist/git-suggest-version-linux-amd64 --version)" = "git-suggest-version $TAG"
+          bash scripts/release_notes.sh "$TAG" > dist/release-notes.md
+          (cd dist && sha256sum release-notes.md >> SHA256SUMS)
       - name: Publish existing tag
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.ref_name }}
         run: |
-          gh release create "$TAG" dist/git-suggest-version dist/release-notes.md dist/SHA256SUMS --verify-tag --title "$TAG" --notes-file dist/release-notes.md
+          gh release create "$TAG" dist/git-suggest-version-{linux,darwin}-{amd64,arm64} dist/release-notes.md dist/SHA256SUMS --verify-tag --title "$TAG" --notes-file dist/release-notes.md
       # The tap (dwightmulcahy/homebrew-tap) rebuilds its formulae from the latest releases
       # once a day; tell it now so `brew install` gets this release right away. Needs
       # HOMEBREW_TAP_TOKEN: a fine-grained token for homebrew-tap with Contents read/write.
