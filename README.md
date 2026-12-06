@@ -30,6 +30,30 @@ go install github.com/dwightmulcahy/git-suggest-version/cmd/git-suggest-version@
 
 Alternatively, clone the repository and run `go build -o git-suggest-version ./cmd/git-suggest-version`, then install the executable in a directory on PATH.
 
+### Optional Zsh alias
+
+Add this shortcut to your `~/.zshrc`:
+
+```zsh
+alias gsv='git suggest-version'
+```
+
+Reload your shell configuration:
+
+```zsh
+source ~/.zshrc
+```
+
+Then use the shorter command with any existing option:
+
+```zsh
+gsv
+gsv -h
+gsv --tag-only
+gsv -M
+gsv -c
+```
+
 ## Quick start
 
 Inside a Git repository:
