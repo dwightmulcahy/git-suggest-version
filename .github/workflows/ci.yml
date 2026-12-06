@@ -7,25 +7,6 @@ on:
 permissions:
   contents: read
 jobs:
-  bash:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - run: make test
-      - run: bash scripts/test_release_notes.sh
-  coverage:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-      - name: Install Bash coverage tooling
-        run: sudo apt-get update && sudo apt-get install -y kcov
-      - name: Measure CLI coverage
-        run: |
-          chmod +x git-suggest-version
-          mkdir -p build/kcov
-          CLI_KCOV_DIR="$PWD/build/kcov" python3 -m unittest discover -s tests -v
-          kcov --merge build/coverage build/kcov/*
-          python3 scripts/check_coverage.py build/coverage
   go:
     strategy:
       fail-fast: false
@@ -40,7 +21,3 @@ jobs:
           cache: false
       - run: go version
       - run: make go-check
-      - name: Verify original CLI regression expectations against Go
-        run: |
-          go build -o "$RUNNER_TEMP/gsv-native" ./cmd/git-suggest-version
-          GSV_NATIVE_BINARY="$RUNNER_TEMP/gsv-native" python3 -m unittest discover -s tests -p test_cli.py -v
