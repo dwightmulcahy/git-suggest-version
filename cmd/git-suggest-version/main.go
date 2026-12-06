@@ -9,7 +9,7 @@ import (
 	"github.com/dwightmulcahy/git-suggest-version/internal/history"
 )
 
-var version = "dev"
+var version = "development"
 var exitProcess = os.Exit
 
 func terminal(f *os.File) bool {
