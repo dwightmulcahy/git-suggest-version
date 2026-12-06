@@ -3,5 +3,8 @@ schema: 1
 name: suggest-version
 description: Suggest the next SemVer tag from Conventional Commits
 script: git-suggest-version
-requires: git, bash
+binary: git-suggest-version-{os}-{arch}
+requires: git
+checksums: SHA256SUMS
+test: --version
 platforms: linux, darwin
