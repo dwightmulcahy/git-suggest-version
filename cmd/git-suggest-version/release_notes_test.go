@@ -2,48 +2,30 @@ package main
 
 import (
 	"bytes"
-	"fmt"
+	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 
-	"github.com/dwightmulcahy/git-suggest-version/internal/history"
-	"github.com/dwightmulcahy/git-suggest-version/internal/semver"
 )
 
-// renderReleaseNotes mirrors the source-independent stable-tag selection rules.
-// Exercise the same Git calls that the release-notes script uses, without Python.
-func renderReleaseNotes(run history.Runner, tag string) (string, error) {
-	if _, err := semver.Parse(tag); err != nil { return "", fmt.Errorf("Expected a stable SemVer tag") }
-	commit, err := run("rev-parse", "--verify", "refs/tags/"+tag+"^{commit}")
+// Exercise the production release-note script in a temporary Git repository.
+func renderReleaseNotes(dir, tag string) (string, error) {
+	script, err := filepath.Abs("../../scripts/release_notes.sh")
 	if err != nil { return "", err }
-	commit = strings.TrimSpace(commit)
-	tags, err := run("tag", "--merged", commit)
-	if err != nil { return "", err }
-	var best semver.Version
-	previous := ""
-	for _, candidate := range strings.Fields(tags) {
-		v, err := semver.Parse(candidate)
-		if err != nil { continue }
-		at, err := run("rev-parse", "--verify", "refs/tags/"+candidate+"^{commit}")
-		if err != nil { return "", err }
-		if strings.TrimSpace(at) == commit { continue }
-		if previous == "" || v.Compare(best) > 0 { previous, best = candidate, v }
-	}
-	target := commit
-	if previous != "" { target = "refs/tags/"+previous+".."+commit }
-	log, err := run("log", "--format=- %s (%h)", target)
-	if err != nil { return "", err }
-	return "## Changes\n\n"+strings.TrimSpace(log)+"\n", nil
+	cmd := exec.Command("bash", script, tag)
+	cmd.Dir = dir
+	out, err := cmd.Output()
+	return string(out), err
 }
 
 func TestNativeReleaseNotesRegression(t *testing.T) {
 	for _, scenario := range []string{"first release","incremental release","unreachable and unstable tags","invalid release tag","missing tag","numeric versions and aliases"} {
 		t.Run(scenario, func(t *testing.T) {
 			dir, git := regressionRepo(t)
-			run := history.Git(dir)
 			check := func(tag string, contains, excludes []string, expectError bool) {
 				t.Helper()
-				notes, err := renderReleaseNotes(run, tag)
+				notes, err := renderReleaseNotes(dir, tag)
 				if (err != nil) != expectError { t.Fatalf("render %q error=%v", tag, err) }
 				if expectError { return }
 				if !strings.HasPrefix(notes, "## Changes\n\n") { t.Fatalf("invalid header %q", notes) }
@@ -99,7 +81,7 @@ func TestNativeReleaseNotesRegression(t *testing.T) {
 
 func TestNativeReleaseNotesStableTagValidation(t *testing.T) {
 	for _, tag := range []string{"v1.0.0-rc.1","v01.2.3","v8.8.8-rc","nope"} {
-		if _, err := renderReleaseNotes(func(...string)(string,error){ return "",fmt.Errorf("should not run git") },tag); err == nil { t.Errorf("accepted %q",tag) }
+		if _, err := renderReleaseNotes(t.TempDir(),tag); err == nil { t.Errorf("accepted %q",tag) }
 	}
 }
 
@@ -108,7 +90,7 @@ func TestNativeReleaseNotesStableTagValidation(t *testing.T) {
 func TestNativeReleaseNotesOutput(t *testing.T) {
 	dir, _ := regressionRepo(t)
 	var buffer bytes.Buffer
-	notes, err := renderReleaseNotes(history.Git(dir),"v1.2.3")
+	notes, err := renderReleaseNotes(dir,"v1.2.3")
 	if err != nil { t.Fatal(err) }
 	buffer.WriteString(notes)
 	if !strings.Contains(buffer.String(),"## Changes") { t.Fatal("missing release notes") }
