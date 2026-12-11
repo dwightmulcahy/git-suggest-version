@@ -1,0 +1,51 @@
+name: Published distribution audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - '.github/workflows/distribution-audit.yml'
+permissions:
+  contents: read
+jobs:
+  published:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Verify published checksums
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          gh release download v0.5.1 --repo dwightmulcahy/git-suggest-version --dir "$dir"
+          cd "$dir"
+          shasum -a 256 -c SHA256SUMS
+      - name: Configure Linux Homebrew PATH
+        if: runner.os == 'Linux'
+        run: |
+          test -x /home/linuxbrew/.linuxbrew/bin/brew
+          /home/linuxbrew/.linuxbrew/bin/brew --version
+          echo /home/linuxbrew/.linuxbrew/bin >> "$GITHUB_PATH"
+          echo /home/linuxbrew/.linuxbrew/sbin >> "$GITHUB_PATH"
+      - name: Install and test published Homebrew formula
+        run: |
+          set -eu
+          brew install dwightmulcahy/tap/git-suggest-version
+          git suggest-version --version
+          brew test dwightmulcahy/tap/git-suggest-version
+          dir=$(mktemp -d)
+          trap 'rm -rf "$dir"' EXIT
+          cd "$dir"
+          git init -q
+          git config user.name Test
+          git config user.email test@example.invalid
+          git config commit.gpgsign false
+          git commit --allow-empty -qm 'chore: initial'
+          git tag v1.2.3
+          git commit --allow-empty -qm 'fix: bug'
+          test "$(git suggest-version --tag-only)" = v1.2.4
+          test "$(git tag)" = v1.2.3
