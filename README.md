@@ -28,6 +28,8 @@ Upgrade with `brew upgrade git-suggest-version`.
 go install github.com/dwightmulcahy/git-suggest-version/cmd/git-suggest-version@latest
 ```
 
+Source builds report `development` with `--version` unless the version is injected at link time. Release binaries and Homebrew installs report the release tag.
+
 Alternatively, clone the repository and run `go build -o git-suggest-version ./cmd/git-suggest-version`, then install the executable in a directory on PATH.
 
 ### Optional Zsh alias
@@ -69,7 +71,7 @@ By default, no tags are created. The tool never pushes tags.
 
 ## How it works
 
-The tool finds the highest stable SemVer tag reachable from HEAD, then examines commit subjects and bodies since that tag.
+A stable tag on HEAD takes priority. Otherwise the tool finds the highest stable SemVer tag reachable from HEAD and examines commits since that tag.
 
 | Change | Example | Bump from v1.2.3 |
 |---|---|---|
@@ -77,7 +79,7 @@ The tool finds the highest stable SemVer tag reachable from HEAD, then examines 
 | Feature | `feat(auth): add OAuth2` | **v1.3.0** |
 | Fix or other change | `fix(db): repair timeout` | **v1.2.4** |
 
-Breaking changes take precedence over features, then fixes and other changes. Unrelated tags, prereleases, build metadata and invalid SemVer tags are ignored. Both prefixed and unprefixed stable tags are supported; equal versions prefer the v-prefixed tag. With no stable tag, the baseline is v0.0.0 and the automatic initial release is v0.1.0. An already-tagged HEAD or empty repository does not produce a new release recommendation.
+Breaking changes take precedence over features, then fixes and other changes. Unrelated tags, prereleases, build metadata and invalid SemVer tags are ignored. Both prefixed and unprefixed stable tags are supported; equal versions prefer the v-prefixed tag. With no stable tag, the baseline is v0.0.0 and the first automatic recommendation is v0.1.0 unless a breaking change calls for v1.0.0. An already-tagged HEAD or empty repository does not produce a new release recommendation.
 
 ## Manual overrides
 
@@ -89,7 +91,7 @@ Overrides are mutually exclusive and preserve the already-tagged and empty-repos
 
 ## Create a local tag
 
-Use `-c` to confirm interactively or `-y` to create an annotated tag without prompting.
+Use `-c` in text mode to confirm interactively. With `--json` or `--tag-only`, `-c` alone prints the recommendation without creating a tag. Use `-y` to create an annotated tag without prompting in any format.
 
 ![Illustrative terminal session showing confirmation and local tag creation](docs/images/tagging.svg)
 
