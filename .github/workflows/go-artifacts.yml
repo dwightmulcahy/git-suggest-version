@@ -24,3 +24,44 @@ jobs:
           test "$(dist-go/git-suggest-version-linux-amd64 --version)" = "git-suggest-version v0.0.0"
           dist-go/git-suggest-version-linux-amd64 --help
           if bash scripts/build_go_artifacts.sh invalid dist-invalid; then exit 1; fi
+  native-smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            asset: linux-amd64
+          - os: macos-latest
+            asset: darwin-arm64
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build and smoke test native release binary
+        env:
+          ASSET: ${{ matrix.asset }}
+        run: |
+          set -eu
+          os=${ASSET%-*}
+          arch=${ASSET##*-}
+          test "$(go env GOOS)-$(go env GOARCH)" = "$ASSET"
+          bin="$RUNNER_TEMP/git-suggest-version"
+          CGO_ENABLED=0 GOOS="$os" GOARCH="$arch" go build -trimpath -ldflags '-X main.version=v0.0.0' -o "$bin" ./cmd/git-suggest-version
+          test "$("$bin" --version)" = "git-suggest-version v0.0.0"
+          repo=$(mktemp -d)
+          trap 'rm -rf "$repo"' EXIT
+          cd "$repo"
+          git init -q
+          git config user.name Test
+          git config user.email test@example.invalid
+          git config commit.gpgsign false
+          git commit --allow-empty -qm 'chore: initial'
+          git tag v1.2.3
+          git commit --allow-empty -qm 'feat: new'
+          test "$("$bin" --tag-only)" = v1.3.0
+          test "$(git tag)" = v1.2.3
