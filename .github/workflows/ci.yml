@@ -25,3 +25,5 @@ jobs:
       - run: make go-check
 
       - run: bash scripts/check_legacy_parity.sh
+
+      - run: bash scripts/check_legacy_tagging.sh
