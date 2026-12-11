@@ -62,3 +62,35 @@ diff -u "$tmp/old.out" "$tmp/new.out"
 diff -u "$tmp/old.err" "$tmp/new.err"
 diff -u "$tmp/old.tag" "$tmp/new.tag"
 printf 'PASS annotated tag creation\n'
+
+# Exercise additional history shapes after the annotated-tag comparison.
+git tag -d "$tag" >/dev/null
+git tag -d v1.2.3 >/dev/null
+git tag 1.2.3
+git commit --allow-empty -qm 'docs: maintenance'
+compare unprefixed '' --tag-only
+compare unprefixed-manual '' --minor --json
+git tag -d 1.2.3 >/dev/null
+git tag snapshot
+git tag v9.0.0-rc.1
+compare unstable-tags '' --tag-only
+compare initial-override '' --patch --json
+git tag -d snapshot v9.0.0-rc.1 >/dev/null
+git tag v1.2.3
+git commit --allow-empty -qm 'fix: "quoted" path'
+compare quoted-json '' --json
+git commit --allow-empty -qm 'chore: change' -m 'BREAKING CHANGE: incompatible'
+compare breaking-footer '' --json
+git tag 10.0.0 HEAD~1
+compare mixed-prefix '' --tag-only
+git checkout -q --detach HEAD~1
+git checkout -qb unrelated
+git commit --allow-empty -qm 'feat: unrelated'
+git tag v99.0.0
+git checkout -q --detach HEAD~1
+compare unreachable-tag '' --json
+git checkout -q --orphan empty
+compare empty '' --tag-only
+compare empty-json '' --json
+compare empty-manual '' --major --json
+compare conflicting-overrides '' --major --minor
