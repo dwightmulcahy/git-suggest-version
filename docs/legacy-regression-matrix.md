@@ -51,4 +51,4 @@ Baseline: [pre-Go tree](https://github.com/dwightmulcahy/git-suggest-version/tre
 
 ## Verification limits
 
-PR #39 restored additional output and mutation assertions; its CI and artifact workflows passed for head `0adecb8e5ff92d48460b706f9c16c7fa78111b54`. The native tests do not by themselves establish byte-for-byte Bash/Go compatibility. In particular, release-note error diagnostics, version command tag side effects, and every combination of manual override output modes warrant direct comparison. Run the historical executable and current native binary in isolated repositories before declaring differential parity. No historical Python dependency is required by this traceability document.
+See the [acceptance audit](migration-acceptance-audit.md) for executable comparisons, terminal normalization and release-note diagnostic limits. The mapping records related tests. It does not imply identical assertions or cover every combination of flags and history.
