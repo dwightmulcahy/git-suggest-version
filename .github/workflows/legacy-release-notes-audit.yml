@@ -1,0 +1,19 @@
+name: Historical release notes audit
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - 'scripts/check_legacy_release_notes.sh'
+      - 'scripts/release_notes.sh'
+      - '.github/workflows/legacy-release-notes-audit.yml'
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - run: bash scripts/check_legacy_release_notes.sh
